@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulador de Inversión e Interés Compuesto</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #22c55e;
+      --accent-2: #38bdf8;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      padding: 24px 16px;
+    }
+    .container { max-width: 920px; margin: 0 auto; }
+    h1 { margin: 0 0 6px; font-size: 1.8rem; }
+    p.sub { margin: 0 0 24px; color: var(--muted); }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1.2fr;
+      gap: 20px;
+    }
+    @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+    }
+    .field { margin-bottom: 16px; }
+    label { display: flex; justify-content: space-between; font-size: 0.92rem; margin-bottom: 6px; color: var(--muted); }
+    label span { color: var(--text); font-weight: 600; }
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text);
+      font-size: 1rem;
+    }
+    .presets { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    .presets button {
+      background: #0f172a;
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+    .presets button:hover { border-color: var(--accent-2); }
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    @media (max-width: 520px) { .kpis { grid-template-columns: 1fr; } }
+    .kpi {
+      background: #0f172a;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+    .kpi small { display: block; color: var(--muted); font-size: 0.8rem; }
+    .kpi strong { font-size: 1.15rem; color: var(--accent); }
+    .kpi.blue strong { color: var(--accent-2); }
+    .kpi.white strong { color: var(--text); }
+    .bar-wrap {
+      height: 22px;
+      background: #0f172a;
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+      margin: 10px 0 6px;
+      border: 1px solid var(--border);
+    }
+    .bar-capital { background: var(--accent-2); height: 100%; transition: width 0.25s; }
+    .bar-gain { background: var(--accent); height: 100%; transition: width 0.25s; }
+    .legend { display: flex; gap: 16px; font-size: 0.85rem; color: var(--muted); margin-bottom: 18px; }
+    .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { padding: 8px 6px; text-align: right; border-bottom: 1px solid var(--border); }
+    th:first-child, td:first-child { text-align: left; }
+    th { color: var(--muted); font-weight: 600; }
+    .table-box { max-height: 260px; overflow-y: auto; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Simulador de Inversión e Interés Compuesto</h1>
+    <p class="sub">100% local en tu navegador · Sin APIs · Sin registros</p>
+
+    <div class="grid">
+      <div class="card">
+        <div class="presets">
+          <button type="button" onclick="setPreset(8)">Conservador (8%)</button>
+          <button type="button" onclick="setPreset(11)">Moderado (11%)</button>
+          <button type="button" onclick="setPreset(15)">Crecimiento (15%)</button>
+        </div>
+
+        <div class="field">
+          <label>Moneda</label>
+          <select id="currency" onchange="calculate()">
+            <option value="USD">USD ($)</option>
+            <option value="COP">COP ($)</option>
+            <option value="EUR">EUR (€)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>Capital inicial</label>
+          <input type="number" id="initial" value="1000" min="0" step="100" oninput="calculate()" />
+        </div>
+
+        <div class="field">
+          <label>Aporte mensual</label>
+          <input type="number" id="monthly" value="150" min="0" step="10" oninput="calculate()" />
+        </div>
+
+        <div class="field">
+          <label>Rentabilidad anual (%) <span id="rateLabel">10%</span></label>
+          <input type="range" id="rate" value="10" min="1" max="30" step="0.5" oninput="calculate()" />
+        </div>
+
+        <div class="field">
+          <label>Plazo en años <span id="yearsLabel">10 años</span></label>
+          <input type="range" id="years" value="10" min="1" max="35" step="1" oninput="calculate()" />
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="kpis">
+          <div class="kpi white">
+            <small>Total aportado</small>
+            <strong id="totalContributed">$0</strong>
+          </div>
+          <div class="kpi blue">
+            <small>Intereses ganados</small>
+            <strong id="totalInterest">$0</strong>
+          </div>
+          <div class="kpi">
+            <small>Balance final</small>
+            <strong id="finalBalance">$0</strong>
+          </div>
+        </div>
+
+        <div class="bar-wrap">
+          <div class="bar-capital" id="barCapital" style="width: 50%"></div>
+          <div class="bar-gain" id="barGain" style="width: 50%"></div>
+        </div>
+        <div class="legend">
+          <span><i class="dot" style="background: var(--accent-2)"></i>Tu capital</span>
+          <span><i class="dot" style="background: var(--accent)"></i>Ganancias compuestas</span>
+        </div>
+
+        <div class="table-box">
+          <table>
+            <thead>
+              <tr>
+                <th>Año</th>
+                <th>Aportado</th>
+                <th>Ganancia</th>
+                <th>Total</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function formatMoney(value, currency) {
+      return new Intl.NumberFormat("es-CO", {
+        style: "currency",
+        currency,
+        maximumFractionDigits: currency === "COP" ? 0 : 2
+      }).format(value);
+    }
+
+    function setPreset(rate) {
+      document.getElementById("rate").value = rate;
+      calculate();
+    }
+
+    function calculate() {
+      const currency = document.getElementById("currency").value;
+      const initial = Math.max(0, Number(document.getElementById("initial").value) || 0);
+      const monthly = Math.max(0, Number(document.getElementById("monthly").value) || 0);
+      const annualRate = Number(document.getElementById("rate").value);
+      const years = Number(document.getElementById("years").value);
+
+      document.getElementById("rateLabel").textContent = annualRate + "%";
+      document.getElementById("yearsLabel").textContent = years + (years === 1 ? " año" : " años");
+
+      const monthlyRate = annualRate / 100 / 12;
+      let balance = initial;
+      let contributed = initial;
+      const rows = [];
+
+      for (let y = 1; y <= years; y++) {
+        for (let m = 1; m <= 12; m++) {
+          balance = (balance + monthly) * (1 + monthlyRate);
+          contributed += monthly;
+        }
+        rows.push({
+          year: y,
+          contributed,
+          interest: balance - contributed,
+          balance
+        });
+      }
+
+      const totalInterest = Math.max(0, balance - contributed);
+      document.getElementById("totalContributed").textContent = formatMoney(contributed, currency);
+      document.getElementById("totalInterest").textContent = formatMoney(totalInterest, currency);
+      document.getElementById("finalBalance").textContent = formatMoney(balance, currency);
+
+      const capPct = balance > 0 ? (contributed / balance) * 100 : 100;
+      document.getElementById("barCapital").style.width = capPct.toFixed(1) + "%";
+      document.getElementById("barGain").style.width = (100 - capPct).toFixed(1) + "%";
+
+      const tbody = document.getElementById("tableBody");
+      tbody.innerHTML = rows.map(r => `
+        <tr>
+          <td>Año ${r.year}</td>
+          <td>${formatMoney(r.contributed, currency)}</td>
+          <td>${formatMoney(r.interest, currency)}</td>
+          <td><strong>${formatMoney(r.balance, currency)}</strong></td>
+        </tr>
+      `).join("");
+    }
+
+    calculate();
+  </script>
+</body>
+</html>
